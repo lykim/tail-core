@@ -67,7 +67,7 @@ final class LoginUseCaseTest {
   @Test
   void shouldRejectWhenUserDoesNotExist() {
     LoginUseCase useCase = new LoginUseCase(
-        username -> Optional.empty(),
+        new EmptyUserRepository(),
         new StubPasswordHasher(true),
         new StubJwtTokenService("TOKEN"),
         EMPTY_MEMBERSHIP_REPO,
@@ -132,6 +132,33 @@ final class LoginUseCaseTest {
     @Override
     public Optional<User> findByUsername(Username username) {
       return user.username().equals(username) ? Optional.of(user) : Optional.empty();
+    }
+
+    @Override
+    public boolean existsByUsername(Username username) {
+      return user.username().equals(username);
+    }
+
+    @Override
+    public User save(User user) {
+      return user;
+    }
+  }
+
+  private static final class EmptyUserRepository implements UserRepository {
+    @Override
+    public Optional<User> findByUsername(Username username) {
+      return Optional.empty();
+    }
+
+    @Override
+    public boolean existsByUsername(Username username) {
+      return false;
+    }
+
+    @Override
+    public User save(User user) {
+      return user;
     }
   }
 
