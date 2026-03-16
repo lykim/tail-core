@@ -1,0 +1,241 @@
+package com.platform.tail.core.organization.application.usecase;
+
+import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.membership.domain.MembershipRole;
+import com.platform.tail.core.organization.application.command.ChangeOrganizationStatusCommand;
+import com.platform.tail.core.organization.application.exception.OrganizationNotFoundException;
+import com.platform.tail.core.organization.application.result.ChangeOrganizationStatusResult;
+import com.platform.tail.core.organization.domain.Organization;
+import com.platform.tail.core.organization.domain.OrganizationCode;
+import com.platform.tail.core.organization.domain.OrganizationId;
+import com.platform.tail.core.organization.domain.OrganizationName;
+import com.platform.tail.core.organization.domain.OrganizationStatus;
+import com.platform.tail.core.organization.domain.OrganizationType;
+import com.platform.tail.core.organization.outport.OrganizationRepository;
+import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.user.domain.ActorMembership;
+import com.platform.tail.core.user.domain.AuthenticatedUser;
+import com.platform.tail.core.user.domain.UserId;
+import com.platform.tail.core.user.domain.Username;
+import org.junit.jupiter.api.Test;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+final class ChangeOrganizationStatusUseCaseTest {
+
+  private static final OrganizationId PLATFORM_ID = OrganizationId.of(UUID.fromString("00000000-0000-0000-0000-000000000001"));
+  private static final OrganizationId MERCHANT_ID = OrganizationId.of(UUID.fromString("00000000-0000-0000-0000-000000000002"));
+
+  private static final Organization PLATFORM = new Organization(
+      PLATFORM_ID, OrganizationType.PLATFORM, null,
+      OrganizationName.of("Platform"), OrganizationCode.of("PLATFORM"), OrganizationStatus.ACTIVE
+  );
+
+  private static final Organization MERCHANT = new Organization(
+      MERCHANT_ID, OrganizationType.MERCHANT, PLATFORM_ID,
+      OrganizationName.of("Merchant Alpha"), OrganizationCode.of("MCH-ALPHA"), OrganizationStatus.ACTIVE
+  );
+
+  private static final AuthenticatedUser PLATFORM_ADMIN = new AuthenticatedUser(
+      UserId.of(UUID.fromString("00000000-0000-0000-0000-000000000010")),
+      Username.of("admin"),
+      List.of(new ActorMembership(PLATFORM_ID, OrganizationType.PLATFORM, MembershipRole.ADMIN))
+  );
+
+  private static final AuthenticatedUser PLATFORM_OPERATOR = new AuthenticatedUser(
+      UserId.of(UUID.fromString("00000000-0000-0000-0000-000000000020")),
+      Username.of("operator"),
+      List.of(new ActorMembership(PLATFORM_ID, OrganizationType.PLATFORM, MembershipRole.OPERATOR))
+  );
+
+  @Test
+  void shouldDeactivateOrganization() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+    repository.save(MERCHANT);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new AllPermissionsProvider()
+    );
+
+    ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.INACTIVE,
+        PLATFORM_ADMIN
+    ));
+
+    assertEquals(MERCHANT_ID, result.organizationId());
+    assertEquals(OrganizationStatus.INACTIVE, result.status());
+
+    Organization updated = repository.findById(MERCHANT_ID).orElseThrow();
+    assertEquals(OrganizationStatus.INACTIVE, updated.status());
+  }
+
+  @Test
+  void shouldActivateOrganization() {
+    Organization inactiveMerchant = new Organization(
+        MERCHANT_ID, OrganizationType.MERCHANT, PLATFORM_ID,
+        OrganizationName.of("Merchant Alpha"), OrganizationCode.of("MCH-ALPHA"), OrganizationStatus.INACTIVE
+    );
+
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+    repository.save(inactiveMerchant);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new AllPermissionsProvider()
+    );
+
+    ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.ACTIVE,
+        PLATFORM_ADMIN
+    ));
+
+    assertEquals(OrganizationStatus.ACTIVE, result.status());
+  }
+
+  @Test
+  void shouldReturnCurrentStatusWhenNoChange() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+    repository.save(MERCHANT);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new AllPermissionsProvider()
+    );
+
+    ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.ACTIVE,
+        PLATFORM_ADMIN
+    ));
+
+    assertEquals(OrganizationStatus.ACTIVE, result.status());
+  }
+
+  @Test
+  void shouldRejectWhenOrganizationNotFound() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new AllPermissionsProvider()
+    );
+
+    assertThrows(OrganizationNotFoundException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.INACTIVE,
+        PLATFORM_ADMIN
+    )));
+  }
+
+  @Test
+  void shouldRejectWhenChangingPlatformStatus() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new AllPermissionsProvider()
+    );
+
+    assertThrows(IllegalArgumentException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
+        PLATFORM_ID,
+        OrganizationStatus.INACTIVE,
+        PLATFORM_ADMIN
+    )));
+  }
+
+  @Test
+  void shouldRejectWhenActorLacksDeactivatePermission() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+    repository.save(MERCHANT);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new NoPermissionsProvider()
+    );
+
+    assertThrows(AccessDeniedException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.INACTIVE,
+        PLATFORM_OPERATOR
+    )));
+  }
+
+  @Test
+  void shouldRejectWhenActorLacksActivatePermission() {
+    Organization inactiveMerchant = new Organization(
+        MERCHANT_ID, OrganizationType.MERCHANT, PLATFORM_ID,
+        OrganizationName.of("Merchant Alpha"), OrganizationCode.of("MCH-ALPHA"), OrganizationStatus.INACTIVE
+    );
+
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+    repository.save(inactiveMerchant);
+
+    ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
+        repository, new NoPermissionsProvider()
+    );
+
+    assertThrows(AccessDeniedException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
+        MERCHANT_ID,
+        OrganizationStatus.ACTIVE,
+        PLATFORM_OPERATOR
+    )));
+  }
+
+  private static final class AllPermissionsProvider implements RolePermissionProvider {
+    @Override
+    public Set<Permission> getPermissions(MembershipRole role, OrganizationType organizationType) {
+      return Set.of(Permission.values());
+    }
+  }
+
+  private static final class NoPermissionsProvider implements RolePermissionProvider {
+    @Override
+    public Set<Permission> getPermissions(MembershipRole role, OrganizationType organizationType) {
+      return Set.of();
+    }
+  }
+
+  private static final class InMemoryOrganizationRepository implements OrganizationRepository {
+    private final Map<UUID, Organization> storage = new HashMap<>();
+
+    @Override
+    public Optional<Organization> findById(OrganizationId id) {
+      return Optional.ofNullable(storage.get(id.value()));
+    }
+
+    @Override
+    public Optional<Organization> findPlatform() {
+      return storage.values().stream()
+          .filter(o -> o.type() == OrganizationType.PLATFORM)
+          .findFirst();
+    }
+
+    @Override
+    public boolean existsByCode(OrganizationCode code) {
+      return storage.values().stream().anyMatch(o -> o.code().equals(code));
+    }
+
+    @Override
+    public boolean isEqualOrDescendant(OrganizationId ancestorId, OrganizationId targetId) {
+      return ancestorId.equals(targetId);
+    }
+
+    @Override
+    public Organization save(Organization organization) {
+      storage.put(organization.id().value(), organization);
+      return organization;
+    }
+  }
+}
