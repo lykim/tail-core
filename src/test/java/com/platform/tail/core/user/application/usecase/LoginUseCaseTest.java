@@ -3,6 +3,7 @@ package com.platform.tail.core.user.application.usecase;
 import com.platform.tail.core.accesscontrol.domain.Permission;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.Membership;
+import com.platform.tail.core.membership.domain.MembershipId;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.membership.outport.MembershipRepository;
 import com.platform.tail.core.organization.domain.Organization;
@@ -190,6 +191,16 @@ final class LoginUseCaseTest {
     @Override
     public List<Membership> findByUserId(UserId userId) {
       return List.of();
+    }
+
+    @Override
+    public Optional<Membership> findById(MembershipId id) {
+      return Optional.empty();
+    }
+
+    @Override
+    public boolean existsByUserIdAndOrganizationId(UserId userId, OrganizationId organizationId) {
+      return false;
     }
 
     @Override
