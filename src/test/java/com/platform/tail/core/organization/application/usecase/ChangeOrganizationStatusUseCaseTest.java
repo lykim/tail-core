@@ -20,6 +20,7 @@ import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -225,6 +226,16 @@ final class ChangeOrganizationStatusUseCaseTest {
     @Override
     public boolean existsByCode(OrganizationCode code) {
       return storage.values().stream().anyMatch(o -> o.code().equals(code));
+    }
+
+    @Override
+    public List<Organization> findAll() {
+      return new ArrayList<>(storage.values());
+    }
+
+    @Override
+    public List<Organization> findByIdIncludingDescendants(OrganizationId id) {
+      return List.of();
     }
 
     @Override

@@ -193,6 +193,16 @@ final class ViewOrganizationDetailUseCaseTest {
     }
 
     @Override
+    public List<Organization> findAll() {
+      return List.of();
+    }
+
+    @Override
+    public List<Organization> findByIdIncludingDescendants(OrganizationId id) {
+      return List.of();
+    }
+
+    @Override
     public boolean isEqualOrDescendant(OrganizationId ancestorId, OrganizationId targetId) {
       if (ancestorId.equals(targetId)) {
         return true;

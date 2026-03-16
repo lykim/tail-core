@@ -188,6 +188,16 @@ final class LoginUseCaseTest {
     }
 
     @Override
+    public List<Organization> findAll() {
+      return List.of();
+    }
+
+    @Override
+    public List<Organization> findByIdIncludingDescendants(OrganizationId id) {
+      return List.of();
+    }
+
+    @Override
     public boolean isEqualOrDescendant(OrganizationId ancestorId, OrganizationId targetId) {
       return false;
     }
