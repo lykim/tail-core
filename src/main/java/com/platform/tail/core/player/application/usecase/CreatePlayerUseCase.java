@@ -1,7 +1,7 @@
 package com.platform.tail.core.player.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationId;
 import com.platform.tail.core.organization.domain.OrganizationType;
@@ -21,7 +21,6 @@ import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
-import java.util.Set;
 
 public final class CreatePlayerUseCase
     extends AuthorizedUseCase<CreatePlayerCommand, CreatePlayerResult> {
@@ -29,18 +28,18 @@ public final class CreatePlayerUseCase
   private final PlayerRepository playerRepository;
   private final OrganizationRepository organizationRepository;
   private final UuidGenerator uuidGenerator;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public CreatePlayerUseCase(
       PlayerRepository playerRepository,
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.playerRepository = Objects.requireNonNull(playerRepository, "playerRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
@@ -58,11 +57,7 @@ public final class CreatePlayerUseCase
   }
 
   private boolean canCreatePlayer(ActorMembership actorMembership, Organization targetOrg) {
-    Set<Permission> permissions = rolePermissionProvider.getPermissions(
-        actorMembership.role(), actorMembership.organizationType()
-    );
-
-    if (!permissions.contains(Permission.PLAYER_CREATE)) {
+    if (!permissionChecker.hasPermission(actorMembership, Permission.PLAYER_CREATE)) {
       return false;
     }
 

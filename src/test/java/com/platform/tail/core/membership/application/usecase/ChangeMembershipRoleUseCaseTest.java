@@ -1,6 +1,7 @@
 package com.platform.tail.core.membership.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.application.command.ChangeMembershipRoleCommand;
 import com.platform.tail.core.membership.application.result.ChangeMembershipRoleResult;
@@ -69,7 +70,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new AllPermissionsProvider()
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
     );
 
     ChangeMembershipRoleResult result = useCase.execute(new ChangeMembershipRoleCommand(
@@ -91,7 +92,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new AllPermissionsProvider()
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
     );
 
     ChangeMembershipRoleResult result = useCase.execute(new ChangeMembershipRoleCommand(
@@ -107,7 +108,7 @@ final class ChangeMembershipRoleUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new AllPermissionsProvider()
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(IllegalArgumentException.class, () ->
@@ -128,7 +129,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new NoPermissionsProvider()
+        membershipRepo, orgRepo, new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () ->

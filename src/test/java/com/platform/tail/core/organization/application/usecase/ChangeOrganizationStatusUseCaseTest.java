@@ -1,6 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.application.command.ChangeOrganizationStatusCommand;
@@ -65,7 +66,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(MERCHANT);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new AllPermissionsProvider()
+        repository, new PermissionChecker(new AllPermissionsProvider())
     );
 
     ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
@@ -93,7 +94,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(inactiveMerchant);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new AllPermissionsProvider()
+        repository, new PermissionChecker(new AllPermissionsProvider())
     );
 
     ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
@@ -112,7 +113,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(MERCHANT);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new AllPermissionsProvider()
+        repository, new PermissionChecker(new AllPermissionsProvider())
     );
 
     ChangeOrganizationStatusResult result = useCase.execute(new ChangeOrganizationStatusCommand(
@@ -129,7 +130,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new AllPermissionsProvider()
+        repository, new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(OrganizationNotFoundException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
@@ -145,10 +146,10 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(PLATFORM);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new AllPermissionsProvider()
+        repository, new PermissionChecker(new AllPermissionsProvider())
     );
 
-    assertThrows(IllegalArgumentException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
+    assertThrows(IllegalStateException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
         PLATFORM_ID,
         OrganizationStatus.INACTIVE,
         PLATFORM_ADMIN
@@ -162,7 +163,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(MERCHANT);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new NoPermissionsProvider()
+        repository, new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(
@@ -184,7 +185,7 @@ final class ChangeOrganizationStatusUseCaseTest {
     repository.save(inactiveMerchant);
 
     ChangeOrganizationStatusUseCase useCase = new ChangeOrganizationStatusUseCase(
-        repository, new NoPermissionsProvider()
+        repository, new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new ChangeOrganizationStatusCommand(

@@ -1,6 +1,7 @@
 package com.platform.tail.core.membership.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.application.command.AssignMembershipCommand;
 import com.platform.tail.core.membership.application.result.AssignMembershipResult;
@@ -78,7 +79,7 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     AssignMembershipResult result = useCase.execute(new AssignMembershipCommand(
@@ -102,7 +103,7 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     AssignMembershipResult result = useCase.execute(new AssignMembershipCommand(
@@ -125,7 +126,7 @@ final class AssignMembershipUseCaseTest {
     ));
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(IllegalArgumentException.class, () ->
@@ -143,7 +144,7 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new NoPermissionsProvider()
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () ->

@@ -1,6 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.application.command.CreateAgentOrganizationCommand;
@@ -79,7 +80,7 @@ final class CreateAgentOrganizationUseCaseTest {
     );
 
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
-        repository, uuidGenerator, new AllPermissionsProvider()
+        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreateAgentOrganizationResult result = useCase.execute(new CreateAgentOrganizationCommand(
@@ -110,7 +111,7 @@ final class CreateAgentOrganizationUseCaseTest {
     );
 
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
-        repository, uuidGenerator, new AllPermissionsProvider()
+        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreateAgentOrganizationResult result = useCase.execute(new CreateAgentOrganizationCommand(
@@ -134,7 +135,7 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(InvalidParentOrganizationTypeException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -152,7 +153,7 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(OrganizationNotFoundException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -177,7 +178,7 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(OrganizationCodeAlreadyExistsException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -197,7 +198,7 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new NoPermissionsProvider()
+        new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -224,7 +225,7 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(

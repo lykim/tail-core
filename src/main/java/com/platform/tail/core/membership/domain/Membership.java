@@ -12,12 +12,38 @@ public final class Membership {
   private final MembershipRole role;
   private final MembershipStatus status;
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Factory: Rehydrate from persistence (no validation, data trusted)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  public static Membership rehydrate(
+      MembershipId id, UserId userId, OrganizationId organizationId, MembershipRole role, MembershipStatus status
+  ) {
+    return new Membership(id, userId, organizationId, role, status);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Constructor: Create with full validation (for new entities)
+  // ─────────────────────────────────────────────────────────────────────────────
+
   public Membership(MembershipId id, UserId userId, OrganizationId organizationId, MembershipRole role, MembershipStatus status) {
     this.id = Objects.requireNonNull(id, "id");
     this.userId = Objects.requireNonNull(userId, "userId");
     this.organizationId = Objects.requireNonNull(organizationId, "organizationId");
     this.role = Objects.requireNonNull(role, "role");
     this.status = Objects.requireNonNull(status, "status");
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Domain Methods: Immutable state changes
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  public Membership withRole(MembershipRole newRole) {
+    return rehydrate(id, userId, organizationId, newRole, status);
+  }
+
+  public Membership withStatus(MembershipStatus newStatus) {
+    return rehydrate(id, userId, organizationId, role, newStatus);
   }
 
   public MembershipId id() {

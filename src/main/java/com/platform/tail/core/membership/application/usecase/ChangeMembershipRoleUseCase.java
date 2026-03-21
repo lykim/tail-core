@@ -1,7 +1,7 @@
 package com.platform.tail.core.membership.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.membership.application.command.ChangeMembershipRoleCommand;
 import com.platform.tail.core.membership.application.result.ChangeMembershipRoleResult;
 import com.platform.tail.core.membership.domain.Membership;
@@ -15,23 +15,22 @@ import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
-import java.util.Set;
 
 public final class ChangeMembershipRoleUseCase
     extends AuthorizedUseCase<ChangeMembershipRoleCommand, ChangeMembershipRoleResult> {
 
   private final MembershipRepository membershipRepository;
   private final OrganizationRepository organizationRepository;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public ChangeMembershipRoleUseCase(
       MembershipRepository membershipRepository,
       OrganizationRepository organizationRepository,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.membershipRepository = Objects.requireNonNull(membershipRepository, "membershipRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
@@ -51,19 +50,15 @@ public final class ChangeMembershipRoleUseCase
   }
 
   private boolean canChangeRole(ActorMembership actorMembership, Organization targetOrg, MembershipRole targetRole) {
-    Set<Permission> permissions = rolePermissionProvider.getPermissions(
-        actorMembership.role(), actorMembership.organizationType()
-    );
-
-    if (!permissions.contains(Permission.MEMBERSHIP_UPDATE)) {
+    if (!permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_UPDATE)) {
       return false;
     }
 
-    if (targetRole == MembershipRole.ADMIN && !permissions.contains(Permission.MEMBERSHIP_ASSIGN_ADMIN)) {
+    if (targetRole == MembershipRole.ADMIN && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_ADMIN)) {
       return false;
     }
 
-    if (targetRole == MembershipRole.OPERATOR && !permissions.contains(Permission.MEMBERSHIP_ASSIGN_OPERATOR)) {
+    if (targetRole == MembershipRole.OPERATOR && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_OPERATOR)) {
       return false;
     }
 
@@ -89,14 +84,7 @@ public final class ChangeMembershipRoleUseCase
       );
     }
 
-    Membership updated = new Membership(
-        existing.id(),
-        existing.userId(),
-        existing.organizationId(),
-        command.targetRole(),
-        existing.status()
-    );
-
+    Membership updated = existing.withRole(command.targetRole());
     membershipRepository.save(updated);
 
     return new ChangeMembershipRoleResult(

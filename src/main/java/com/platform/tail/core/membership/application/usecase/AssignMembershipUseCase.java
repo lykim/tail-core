@@ -1,7 +1,7 @@
 package com.platform.tail.core.membership.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.membership.application.command.AssignMembershipCommand;
 import com.platform.tail.core.membership.application.result.AssignMembershipResult;
 import com.platform.tail.core.membership.domain.Membership;
@@ -19,7 +19,6 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.UserId;
 
 import java.util.Objects;
-import java.util.Set;
 
 public final class AssignMembershipUseCase
     extends AuthorizedUseCase<AssignMembershipCommand, AssignMembershipResult> {
@@ -27,18 +26,18 @@ public final class AssignMembershipUseCase
   private final MembershipRepository membershipRepository;
   private final OrganizationRepository organizationRepository;
   private final UuidGenerator uuidGenerator;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public AssignMembershipUseCase(
       MembershipRepository membershipRepository,
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.membershipRepository = Objects.requireNonNull(membershipRepository, "membershipRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
@@ -56,19 +55,15 @@ public final class AssignMembershipUseCase
   }
 
   private boolean canAssignMembership(ActorMembership actorMembership, Organization targetOrg, MembershipRole targetRole) {
-    Set<Permission> permissions = rolePermissionProvider.getPermissions(
-        actorMembership.role(), actorMembership.organizationType()
-    );
-
-    if (!permissions.contains(Permission.MEMBERSHIP_CREATE)) {
+    if (!permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_CREATE)) {
       return false;
     }
 
-    if (targetRole == MembershipRole.ADMIN && !permissions.contains(Permission.MEMBERSHIP_ASSIGN_ADMIN)) {
+    if (targetRole == MembershipRole.ADMIN && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_ADMIN)) {
       return false;
     }
 
-    if (targetRole == MembershipRole.OPERATOR && !permissions.contains(Permission.MEMBERSHIP_ASSIGN_OPERATOR)) {
+    if (targetRole == MembershipRole.OPERATOR && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_OPERATOR)) {
       return false;
     }
 

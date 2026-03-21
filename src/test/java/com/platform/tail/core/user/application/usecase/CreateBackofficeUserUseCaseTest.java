@@ -1,6 +1,7 @@
 package com.platform.tail.core.user.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.domain.OrganizationId;
@@ -56,7 +57,7 @@ final class CreateBackofficeUserUseCaseTest {
         repository,
         new StubPasswordHasher(),
         () -> GENERATED_ID,
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreateBackofficeUserResult result = useCase.execute(new CreateBackofficeUserCommand(
@@ -86,7 +87,7 @@ final class CreateBackofficeUserUseCaseTest {
         repository,
         new StubPasswordHasher(),
         () -> GENERATED_ID,
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(IllegalArgumentException.class, () ->
@@ -106,7 +107,7 @@ final class CreateBackofficeUserUseCaseTest {
         repository,
         new StubPasswordHasher(),
         () -> GENERATED_ID,
-        new NoPermissionsProvider()
+        new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () ->

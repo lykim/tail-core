@@ -1,72 +1,134 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
+import com.platform.tail.core.organization.application.query.OrganizationFilter;
+import com.platform.tail.core.organization.application.query.OrganizationSortField;
 import com.platform.tail.core.organization.application.query.ViewOrganizationsQuery;
 import com.platform.tail.core.organization.application.result.ViewOrganizationsResult;
 import com.platform.tail.core.organization.domain.Organization;
+import com.platform.tail.core.organization.domain.OrganizationId;
 import com.platform.tail.core.organization.domain.OrganizationType;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.shared.query.PageRequest;
+import com.platform.tail.core.shared.query.PageResult;
+import com.platform.tail.core.shared.query.SortDirection;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
-import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Stream;
 
 public final class ViewOrganizationsUseCase
     extends AuthorizedUseCase<ViewOrganizationsQuery, ViewOrganizationsResult> {
 
   private final OrganizationRepository organizationRepository;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public ViewOrganizationsUseCase(
       OrganizationRepository organizationRepository,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
   protected void authorize(ViewOrganizationsQuery query) {
-    boolean hasPermission = query.actor().memberships().stream()
-        .anyMatch(m -> {
-          Set<Permission> permissions = rolePermissionProvider.getPermissions(m.role(), m.organizationType());
-          return permissions.contains(Permission.ORGANIZATION_VIEW);
-        });
-
-    if (!hasPermission) {
-      throw new AccessDeniedException("Requires permission organization.view");
+    if (!permissionChecker.hasAnyPermission(query.actor(), Permission.ORGANIZATION_VIEW)) {
+      throw new AccessDeniedException("Requires permission " + Permission.ORGANIZATION_VIEW.value());
     }
   }
 
   @Override
   protected ViewOrganizationsResult doExecute(ViewOrganizationsQuery query) {
-    Set<Organization> visibleOrganizations = new HashSet<>();
+    Set<OrganizationId> visibleOrgIds = new HashSet<>();
+    boolean hasPlatformAccess = false;
 
     for (ActorMembership membership : query.actor().memberships()) {
-      Set<Permission> permissions = rolePermissionProvider.getPermissions(
-          membership.role(), membership.organizationType()
-      );
-
-      if (!permissions.contains(Permission.ORGANIZATION_VIEW)) {
+      if (!permissionChecker.hasPermission(membership, Permission.ORGANIZATION_VIEW)) {
         continue;
       }
 
       if (membership.organizationType() == OrganizationType.PLATFORM) {
-        return new ViewOrganizationsResult(organizationRepository.findAll());
+        hasPlatformAccess = true;
+        break;
       }
 
       List<Organization> scopedOrgs = organizationRepository.findByIdIncludingDescendants(
           membership.organizationId()
       );
-      visibleOrganizations.addAll(scopedOrgs);
+      scopedOrgs.forEach(org -> visibleOrgIds.add(org.id()));
     }
 
-    return new ViewOrganizationsResult(new ArrayList<>(visibleOrganizations));
+    List<Organization> allOrgs = hasPlatformAccess
+        ? organizationRepository.findAll()
+        : organizationRepository.findAll().stream()
+            .filter(org -> visibleOrgIds.contains(org.id()))
+            .toList();
+
+    Stream<Organization> stream = allOrgs.stream();
+
+    stream = applyFilter(stream, query.filter());
+    stream = applySort(stream, query.sortBy(), query.sortDir());
+
+    List<Organization> filtered = stream.toList();
+    long totalItems = filtered.size();
+
+    List<Organization> paged = applyPagination(filtered, query.pageRequest());
+
+    return new ViewOrganizationsResult(PageResult.of(paged, query.pageRequest(), totalItems));
+  }
+
+  private Stream<Organization> applyFilter(Stream<Organization> stream, OrganizationFilter filter) {
+    if (filter.hasSearch()) {
+      String searchLower = filter.search().toLowerCase();
+      stream = stream.filter(org ->
+          org.name().value().toLowerCase().contains(searchLower) ||
+          org.code().value().toLowerCase().contains(searchLower)
+      );
+    }
+    if (filter.hasType()) {
+      stream = stream.filter(org -> org.type() == filter.type());
+    }
+    if (filter.hasStatus()) {
+      stream = stream.filter(org -> org.status() == filter.status());
+    }
+    if (filter.hasParentId()) {
+      stream = stream.filter(org -> filter.parentId().equals(org.parentId()));
+    }
+    return stream;
+  }
+
+  private Stream<Organization> applySort(Stream<Organization> stream, OrganizationSortField sortBy, SortDirection sortDir) {
+    Comparator<Organization> comparator = switch (sortBy) {
+      case NAME -> Comparator.comparing(org -> org.name().value().toLowerCase());
+      case CODE -> Comparator.comparing(org -> org.code().value().toLowerCase());
+      case TYPE -> Comparator.comparing(org -> org.type().ordinal());
+      case STATUS -> Comparator.comparing(org -> org.status().ordinal());
+    };
+
+    if (sortDir == SortDirection.DESC) {
+      comparator = comparator.reversed();
+    }
+
+    return stream.sorted(comparator);
+  }
+
+  private List<Organization> applyPagination(List<Organization> list, PageRequest pageRequest) {
+    int offset = pageRequest.offset();
+    int size = pageRequest.size();
+
+    if (offset >= list.size()) {
+      return List.of();
+    }
+
+    int end = Math.min(offset + size, list.size());
+    return list.subList(offset, end);
   }
 }

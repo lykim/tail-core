@@ -1,7 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.organization.application.query.ViewOrganizationHierarchyQuery;
 import com.platform.tail.core.organization.application.result.ViewOrganizationHierarchyResult;
 import com.platform.tail.core.organization.application.result.ViewOrganizationHierarchyResult.OrganizationNode;
@@ -17,40 +17,32 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 public final class ViewOrganizationHierarchyUseCase
     extends AuthorizedUseCase<ViewOrganizationHierarchyQuery, ViewOrganizationHierarchyResult> {
 
   private final OrganizationRepository organizationRepository;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public ViewOrganizationHierarchyUseCase(
       OrganizationRepository organizationRepository,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
   protected void authorize(ViewOrganizationHierarchyQuery query) {
-    boolean hasPermission = query.actor().memberships().stream()
-        .anyMatch(m -> {
-          Set<Permission> permissions = rolePermissionProvider.getPermissions(m.role(), m.organizationType());
-          return permissions.contains(Permission.ORGANIZATION_VIEW);
-        });
-
-    if (!hasPermission) {
-      throw new AccessDeniedException("Requires permission organization.view");
+    if (!permissionChecker.hasAnyPermission(query.actor(), Permission.ORGANIZATION_VIEW)) {
+      throw new AccessDeniedException("Requires permission " + Permission.ORGANIZATION_VIEW.value());
     }
 
     if (query.rootOrganizationId() != null) {
       boolean hasScope = query.actor().memberships().stream()
           .anyMatch(m -> {
-            Set<Permission> permissions = rolePermissionProvider.getPermissions(m.role(), m.organizationType());
-            if (!permissions.contains(Permission.ORGANIZATION_VIEW)) {
+            if (!permissionChecker.hasPermission(m, Permission.ORGANIZATION_VIEW)) {
               return false;
             }
             if (m.organizationType() == OrganizationType.PLATFORM) {
@@ -101,10 +93,7 @@ public final class ViewOrganizationHierarchyUseCase
     }
 
     for (ActorMembership membership : query.actor().memberships()) {
-      Set<Permission> permissions = rolePermissionProvider.getPermissions(
-          membership.role(), membership.organizationType()
-      );
-      if (!permissions.contains(Permission.ORGANIZATION_VIEW)) {
+      if (!permissionChecker.hasPermission(membership, Permission.ORGANIZATION_VIEW)) {
         continue;
       }
       if (membership.organizationType() == OrganizationType.PLATFORM) {
@@ -114,10 +103,7 @@ public final class ViewOrganizationHierarchyUseCase
 
     List<Organization> result = new ArrayList<>();
     for (ActorMembership membership : query.actor().memberships()) {
-      Set<Permission> permissions = rolePermissionProvider.getPermissions(
-          membership.role(), membership.organizationType()
-      );
-      if (permissions.contains(Permission.ORGANIZATION_VIEW)) {
+      if (permissionChecker.hasPermission(membership, Permission.ORGANIZATION_VIEW)) {
         result.addAll(organizationRepository.findByIdIncludingDescendants(membership.organizationId()));
       }
     }

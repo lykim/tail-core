@@ -1,6 +1,7 @@
 package com.platform.tail.core.player.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.domain.Organization;
@@ -76,7 +77,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreatePlayerResult result = useCase.execute(new CreatePlayerCommand(
@@ -98,7 +99,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreatePlayerResult result = useCase.execute(new CreatePlayerCommand(
@@ -117,7 +118,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new NoPermissionsProvider()
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () ->
@@ -135,7 +136,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new AllPermissionsProvider()
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(IllegalArgumentException.class, () ->

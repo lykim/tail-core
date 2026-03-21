@@ -1,6 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.application.query.ViewOrganizationsQuery;
@@ -81,11 +82,11 @@ final class ViewOrganizationsUseCaseTest {
     repository.save(MERCHANT_B);
     repository.save(AGENT_A1);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new AllPermissionsProvider());
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
 
-    ViewOrganizationsResult result = useCase.execute(new ViewOrganizationsQuery(PLATFORM_ADMIN));
+    ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(PLATFORM_ADMIN));
 
-    assertEquals(4, result.organizations().size());
+    assertEquals(4, result.page().items().size());
   }
 
   @Test
@@ -96,13 +97,13 @@ final class ViewOrganizationsUseCaseTest {
     repository.save(MERCHANT_B);
     repository.save(AGENT_A1);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new AllPermissionsProvider());
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
 
-    ViewOrganizationsResult result = useCase.execute(new ViewOrganizationsQuery(MERCHANT_A_OPERATOR));
+    ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(MERCHANT_A_OPERATOR));
 
-    assertEquals(2, result.organizations().size());
-    assertTrue(result.organizations().stream().anyMatch(o -> o.code().value().equals("MCH-A")));
-    assertTrue(result.organizations().stream().anyMatch(o -> o.code().value().equals("AGT-A1")));
+    assertEquals(2, result.page().items().size());
+    assertTrue(result.page().items().stream().anyMatch(o -> o.code().value().equals("MCH-A")));
+    assertTrue(result.page().items().stream().anyMatch(o -> o.code().value().equals("AGT-A1")));
   }
 
   @Test
@@ -110,10 +111,10 @@ final class ViewOrganizationsUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT_A);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new NoPermissionsProvider());
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new NoPermissionsProvider()));
 
     assertThrows(AccessDeniedException.class, () ->
-        useCase.execute(new ViewOrganizationsQuery(NO_PERMISSION_USER))
+        useCase.execute(ViewOrganizationsQuery.of(NO_PERMISSION_USER))
     );
   }
 

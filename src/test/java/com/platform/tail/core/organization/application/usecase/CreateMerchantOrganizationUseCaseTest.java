@@ -1,6 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.organization.application.command.CreateMerchantOrganizationCommand;
@@ -65,7 +66,7 @@ final class CreateMerchantOrganizationUseCaseTest {
     );
 
     CreateMerchantOrganizationUseCase useCase = new CreateMerchantOrganizationUseCase(
-        repository, uuidGenerator, new StubPlatformProvider(PLATFORM), new AllPermissionsProvider()
+        repository, uuidGenerator, new StubPlatformProvider(PLATFORM), new PermissionChecker(new AllPermissionsProvider())
     );
 
     CreateMerchantOrganizationResult result = useCase.execute(new CreateMerchantOrganizationCommand(
@@ -98,7 +99,7 @@ final class CreateMerchantOrganizationUseCaseTest {
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000002")),
         new StubPlatformProvider(PLATFORM),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(OrganizationCodeAlreadyExistsException.class, () -> useCase.execute(new CreateMerchantOrganizationCommand(
@@ -114,7 +115,7 @@ final class CreateMerchantOrganizationUseCaseTest {
         new InMemoryOrganizationRepository(),
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000002")),
         new MissingPlatformProvider(),
-        new AllPermissionsProvider()
+        new PermissionChecker(new AllPermissionsProvider())
     );
 
     assertThrows(PlatformNotFoundException.class, () -> useCase.execute(new CreateMerchantOrganizationCommand(
@@ -133,7 +134,7 @@ final class CreateMerchantOrganizationUseCaseTest {
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000002")),
         new StubPlatformProvider(PLATFORM),
-        new NoPermissionsProvider()
+        new PermissionChecker(new NoPermissionsProvider())
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new CreateMerchantOrganizationCommand(

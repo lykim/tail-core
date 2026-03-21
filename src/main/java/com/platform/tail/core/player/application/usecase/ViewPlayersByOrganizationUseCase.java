@@ -1,7 +1,7 @@
 package com.platform.tail.core.player.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationId;
 import com.platform.tail.core.organization.domain.OrganizationType;
@@ -16,23 +16,22 @@ import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.List;
 import java.util.Objects;
-import java.util.Set;
 
 public final class ViewPlayersByOrganizationUseCase
     extends AuthorizedUseCase<ViewPlayersByOrganizationQuery, ViewPlayersByOrganizationResult> {
 
   private final PlayerRepository playerRepository;
   private final OrganizationRepository organizationRepository;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public ViewPlayersByOrganizationUseCase(
       PlayerRepository playerRepository,
       OrganizationRepository organizationRepository,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.playerRepository = Objects.requireNonNull(playerRepository, "playerRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
@@ -50,11 +49,7 @@ public final class ViewPlayersByOrganizationUseCase
   }
 
   private boolean canViewPlayers(ActorMembership actorMembership, Organization targetOrg) {
-    Set<Permission> permissions = rolePermissionProvider.getPermissions(
-        actorMembership.role(), actorMembership.organizationType()
-    );
-
-    if (!permissions.contains(Permission.PLAYER_VIEW)) {
+    if (!permissionChecker.hasPermission(actorMembership, Permission.PLAYER_VIEW)) {
       return false;
     }
 

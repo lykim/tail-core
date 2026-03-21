@@ -1,7 +1,7 @@
 package com.platform.tail.core.organization.application.usecase;
 
 import com.platform.tail.core.accesscontrol.domain.Permission;
-import com.platform.tail.core.accesscontrol.outport.RolePermissionProvider;
+import com.platform.tail.core.accesscontrol.domain.PermissionChecker;
 import com.platform.tail.core.organization.application.exception.OrganizationNotFoundException;
 import com.platform.tail.core.organization.application.query.ViewOrganizationDetailQuery;
 import com.platform.tail.core.organization.application.result.ViewOrganizationDetailResult;
@@ -13,20 +13,19 @@ import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 
 import java.util.Objects;
-import java.util.Set;
 
 public final class ViewOrganizationDetailUseCase
     extends AuthorizedUseCase<ViewOrganizationDetailQuery, ViewOrganizationDetailResult> {
 
   private final OrganizationRepository organizationRepository;
-  private final RolePermissionProvider rolePermissionProvider;
+  private final PermissionChecker permissionChecker;
 
   public ViewOrganizationDetailUseCase(
       OrganizationRepository organizationRepository,
-      RolePermissionProvider rolePermissionProvider
+      PermissionChecker permissionChecker
   ) {
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
-    this.rolePermissionProvider = Objects.requireNonNull(rolePermissionProvider, "rolePermissionProvider");
+    this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
 
   @Override
@@ -36,15 +35,14 @@ public final class ViewOrganizationDetailUseCase
 
     boolean hasPermissionAndScope = actor.memberships().stream()
         .anyMatch(m -> {
-          Set<Permission> permissions = rolePermissionProvider.getPermissions(m.role(), m.organizationType());
-          if (!permissions.contains(Permission.ORGANIZATION_VIEW)) {
+          if (!permissionChecker.hasPermission(m, Permission.ORGANIZATION_VIEW)) {
             return false;
           }
           return organizationRepository.isEqualOrDescendant(m.organizationId(), targetOrgId);
         });
 
     if (!hasPermissionAndScope) {
-      throw new AccessDeniedException("Requires permission organization.view on own or descendant organization");
+      throw new AccessDeniedException("Requires permission " + Permission.ORGANIZATION_VIEW.value() + " on own or descendant organization");
     }
   }
 

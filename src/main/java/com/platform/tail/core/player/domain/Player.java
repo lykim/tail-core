@@ -13,6 +13,26 @@ public final class Player {
   private final OrganizationId parentAgentOrganizationId;
   private final PlayerStatus status;
 
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Factory: Rehydrate from persistence (no validation, data trusted)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  public static Player rehydrate(
+      PlayerId id,
+      PlayerUsername username,
+      PlayerCode code,
+      PlayerDisplayName displayName,
+      OrganizationId registeredOrganizationId,
+      OrganizationId parentAgentOrganizationId,
+      PlayerStatus status
+  ) {
+    return new Player(id, username, code, displayName, registeredOrganizationId, parentAgentOrganizationId, status, false);
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Constructor: Create with full validation (for new entities)
+  // ─────────────────────────────────────────────────────────────────────────────
+
   public Player(
       PlayerId id,
       PlayerUsername username,
@@ -22,6 +42,19 @@ public final class Player {
       OrganizationId parentAgentOrganizationId,
       PlayerStatus status
   ) {
+    this(id, username, code, displayName, registeredOrganizationId, parentAgentOrganizationId, status, true);
+  }
+
+  private Player(
+      PlayerId id,
+      PlayerUsername username,
+      PlayerCode code,
+      PlayerDisplayName displayName,
+      OrganizationId registeredOrganizationId,
+      OrganizationId parentAgentOrganizationId,
+      PlayerStatus status,
+      boolean validate
+  ) {
     this.id = Objects.requireNonNull(id, "id");
     this.username = username;
     this.code = code;
@@ -30,9 +63,25 @@ public final class Player {
     this.parentAgentOrganizationId = parentAgentOrganizationId;
     this.status = Objects.requireNonNull(status, "status");
 
-    if (username == null && code == null) {
+    if (validate && username == null && code == null) {
       throw new IllegalArgumentException("Either username or code must be provided");
     }
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // Domain Methods: Immutable state changes
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  public Player withStatus(PlayerStatus newStatus) {
+    return rehydrate(id, username, code, displayName, registeredOrganizationId, parentAgentOrganizationId, newStatus);
+  }
+
+  public Player withDisplayName(PlayerDisplayName newDisplayName) {
+    return rehydrate(id, username, code, newDisplayName, registeredOrganizationId, parentAgentOrganizationId, status);
+  }
+
+  public Player withParentAgent(OrganizationId newParentAgentOrganizationId) {
+    return rehydrate(id, username, code, displayName, registeredOrganizationId, newParentAgentOrganizationId, status);
   }
 
   public PlayerId id() {
