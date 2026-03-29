@@ -12,9 +12,12 @@ import com.platform.tail.core.organization.domain.OrganizationType;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.organization.outport.PlatformProvider;
 import com.platform.tail.core.shared.outport.UuidGenerator;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CreateMerchantOrganizationUseCase
     extends AuthorizedUseCase<CreateMerchantOrganizationCommand, CreateMerchantOrganizationResult> {
@@ -28,8 +31,10 @@ public final class CreateMerchantOrganizationUseCase
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
       PlatformProvider platformProvider,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
     this.platformProvider = Objects.requireNonNull(platformProvider, "platformProvider");
@@ -62,6 +67,18 @@ public final class CreateMerchantOrganizationUseCase
 
     organizationRepository.save(merchant);
 
-    return new CreateMerchantOrganizationResult(merchantId);
+    return new CreateMerchantOrganizationResult(merchantId, merchant);
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      CreateMerchantOrganizationCommand command,
+      CreateMerchantOrganizationResult result
+  ) {
+    return Optional.of(AuditSnapshot.forCreate(
+        result.organizationId().value().toString(),
+        result.organization(),
+        toActorInfo(command.actor())
+    ));
   }
 }

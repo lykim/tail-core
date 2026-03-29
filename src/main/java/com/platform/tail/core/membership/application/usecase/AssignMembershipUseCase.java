@@ -6,19 +6,19 @@ import com.platform.tail.core.membership.application.command.AssignMembershipCom
 import com.platform.tail.core.membership.application.result.AssignMembershipResult;
 import com.platform.tail.core.membership.domain.Membership;
 import com.platform.tail.core.membership.domain.MembershipId;
-import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.membership.outport.MembershipRepository;
-import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationId;
 import com.platform.tail.core.organization.domain.OrganizationType;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
 import com.platform.tail.core.shared.outport.UuidGenerator;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
-import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.UserId;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class AssignMembershipUseCase
     extends AuthorizedUseCase<AssignMembershipCommand, AssignMembershipResult> {
@@ -32,8 +32,10 @@ public final class AssignMembershipUseCase
       MembershipRepository membershipRepository,
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.membershipRepository = Objects.requireNonNull(membershipRepository, "membershipRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
@@ -42,37 +44,13 @@ public final class AssignMembershipUseCase
 
   @Override
   protected void authorize(AssignMembershipCommand command) {
-    OrganizationId targetOrgId = command.targetOrganizationId();
-    Organization targetOrg = organizationRepository.findById(targetOrgId)
-        .orElseThrow(() -> new IllegalArgumentException("Target organization not found: " + targetOrgId.value()));
+    boolean hasPlatformMembership = command.actor().memberships().stream()
+        .anyMatch(m -> m.organizationType() == OrganizationType.PLATFORM
+            && permissionChecker.hasPermission(m, Permission.MEMBERSHIP_CREATE));
 
-    boolean authorized = command.actor().memberships().stream()
-        .anyMatch(m -> canAssignMembership(m, targetOrg, command.role()));
-
-    if (!authorized) {
-      throw new AccessDeniedException("Cannot assign membership to organization: " + targetOrgId.value());
+    if (!hasPlatformMembership) {
+      throw new AccessDeniedException("Only platform users can assign memberships");
     }
-  }
-
-  private boolean canAssignMembership(ActorMembership actorMembership, Organization targetOrg, MembershipRole targetRole) {
-    if (!permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_CREATE)) {
-      return false;
-    }
-
-    if (targetRole == MembershipRole.ADMIN && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_ADMIN)) {
-      return false;
-    }
-
-    if (targetRole == MembershipRole.OPERATOR && !permissionChecker.hasPermission(actorMembership, Permission.MEMBERSHIP_ASSIGN_OPERATOR)) {
-      return false;
-    }
-
-    if (actorMembership.organizationType() == OrganizationType.PLATFORM) {
-      return true;
-    }
-
-    OrganizationId actorOrgId = actorMembership.organizationId();
-    return organizationRepository.isEqualOrDescendant(actorOrgId, targetOrg.id());
   }
 
   @Override
@@ -100,7 +78,20 @@ public final class AssignMembershipUseCase
         targetUserId,
         targetOrgId,
         command.role(),
-        command.status()
+        command.status(),
+        membership
     );
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      AssignMembershipCommand command,
+      AssignMembershipResult result
+  ) {
+    return Optional.of(AuditSnapshot.forCreate(
+        result.membershipId().value().toString(),
+        result.membership(),
+        toActorInfo(command.actor())
+    ));
   }
 }

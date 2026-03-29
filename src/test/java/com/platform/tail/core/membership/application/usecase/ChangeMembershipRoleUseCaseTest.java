@@ -22,6 +22,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -70,7 +71,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     ChangeMembershipRoleResult result = useCase.execute(new ChangeMembershipRoleCommand(
@@ -92,7 +93,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     ChangeMembershipRoleResult result = useCase.execute(new ChangeMembershipRoleCommand(
@@ -108,7 +109,7 @@ final class ChangeMembershipRoleUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(IllegalArgumentException.class, () ->
@@ -129,7 +130,7 @@ final class ChangeMembershipRoleUseCaseTest {
     ));
 
     ChangeMembershipRoleUseCase useCase = new ChangeMembershipRoleUseCase(
-        membershipRepo, orgRepo, new PermissionChecker(new NoPermissionsProvider())
+        membershipRepo, orgRepo, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(AccessDeniedException.class, () ->
@@ -176,6 +177,16 @@ final class ChangeMembershipRoleUseCaseTest {
     public Membership save(Membership membership) {
       storage.put(membership.id().value(), membership);
       return membership;
+    }
+
+    @Override
+    public void deleteByUserId(UserId userId) {
+      storage.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
+    }
+
+    @Override
+    public java.util.List<UserId> findUserIdsByOrganizationIds(java.util.List<OrganizationId> organizationIds) {
+      return java.util.List.of();
     }
   }
 

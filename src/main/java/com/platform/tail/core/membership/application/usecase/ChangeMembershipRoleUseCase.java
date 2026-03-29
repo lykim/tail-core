@@ -11,10 +11,13 @@ import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationType;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ChangeMembershipRoleUseCase
     extends AuthorizedUseCase<ChangeMembershipRoleCommand, ChangeMembershipRoleResult> {
@@ -26,8 +29,10 @@ public final class ChangeMembershipRoleUseCase
   public ChangeMembershipRoleUseCase(
       MembershipRepository membershipRepository,
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.membershipRepository = Objects.requireNonNull(membershipRepository, "membershipRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
@@ -80,7 +85,8 @@ public final class ChangeMembershipRoleUseCase
 
     if (existing.role() == command.targetRole()) {
       return new ChangeMembershipRoleResult(
-          existing.id(), existing.userId(), existing.organizationId(), existing.role()
+          existing.id(), existing.userId(), existing.organizationId(), existing.role(),
+          existing, existing
       );
     }
 
@@ -88,7 +94,21 @@ public final class ChangeMembershipRoleUseCase
     membershipRepository.save(updated);
 
     return new ChangeMembershipRoleResult(
-        updated.id(), updated.userId(), updated.organizationId(), updated.role()
+        updated.id(), updated.userId(), updated.organizationId(), updated.role(),
+        existing, updated
     );
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      ChangeMembershipRoleCommand command,
+      ChangeMembershipRoleResult result
+  ) {
+    return Optional.of(AuditSnapshot.forUpdate(
+        result.membershipId().value().toString(),
+        result.before(),
+        result.after(),
+        toActorInfo(command.actor())
+    ));
   }
 }

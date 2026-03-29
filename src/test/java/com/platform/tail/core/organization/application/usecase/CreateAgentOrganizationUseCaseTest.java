@@ -22,6 +22,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -80,7 +81,7 @@ final class CreateAgentOrganizationUseCaseTest {
     );
 
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
-        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider())
+        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     CreateAgentOrganizationResult result = useCase.execute(new CreateAgentOrganizationCommand(
@@ -111,7 +112,7 @@ final class CreateAgentOrganizationUseCaseTest {
     );
 
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
-        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider())
+        repository, uuidGenerator, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     CreateAgentOrganizationResult result = useCase.execute(new CreateAgentOrganizationCommand(
@@ -135,7 +136,8 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new PermissionChecker(new AllPermissionsProvider())
+        new PermissionChecker(new AllPermissionsProvider()),
+        new NoOpAuditEventRepository()
     );
 
     assertThrows(InvalidParentOrganizationTypeException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -153,7 +155,8 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new PermissionChecker(new AllPermissionsProvider())
+        new PermissionChecker(new AllPermissionsProvider()),
+        new NoOpAuditEventRepository()
     );
 
     assertThrows(OrganizationNotFoundException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -178,7 +181,8 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new PermissionChecker(new AllPermissionsProvider())
+        new PermissionChecker(new AllPermissionsProvider()),
+        new NoOpAuditEventRepository()
     );
 
     assertThrows(OrganizationCodeAlreadyExistsException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -198,7 +202,8 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new PermissionChecker(new NoPermissionsProvider())
+        new PermissionChecker(new NoPermissionsProvider()),
+        new NoOpAuditEventRepository()
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(
@@ -225,7 +230,8 @@ final class CreateAgentOrganizationUseCaseTest {
     CreateAgentOrganizationUseCase useCase = new CreateAgentOrganizationUseCase(
         repository,
         new FixedUuidGenerator(UUID.fromString("00000000-0000-0000-0000-000000000003")),
-        new PermissionChecker(new AllPermissionsProvider())
+        new PermissionChecker(new AllPermissionsProvider()),
+        new NoOpAuditEventRepository()
     );
 
     assertThrows(AccessDeniedException.class, () -> useCase.execute(new CreateAgentOrganizationCommand(

@@ -17,10 +17,13 @@ import com.platform.tail.core.player.domain.PlayerUsername;
 import com.platform.tail.core.player.outport.PlayerRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
 import com.platform.tail.core.shared.outport.UuidGenerator;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CreatePlayerUseCase
     extends AuthorizedUseCase<CreatePlayerCommand, CreatePlayerResult> {
@@ -34,8 +37,10 @@ public final class CreatePlayerUseCase
       PlayerRepository playerRepository,
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.playerRepository = Objects.requireNonNull(playerRepository, "playerRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
@@ -103,7 +108,20 @@ public final class CreatePlayerUseCase
         command.displayName(),
         command.registeredOrganizationId(),
         command.parentAgentOrganizationId(),
-        PlayerStatus.ACTIVE
+        PlayerStatus.ACTIVE,
+        player
     );
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      CreatePlayerCommand command,
+      CreatePlayerResult result
+  ) {
+    return Optional.of(AuditSnapshot.forCreate(
+        result.playerId().value().toString(),
+        result.player(),
+        toActorInfo(command.actor())
+    ));
   }
 }

@@ -18,6 +18,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -73,7 +74,7 @@ final class ViewOrganizationDetailUseCaseTest {
     repository.save(PLATFORM);
     repository.save(MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationDetailResult result = useCase.execute(new ViewOrganizationDetailQuery(MERCHANT_ID, PLATFORM_ADMIN));
 
@@ -86,7 +87,7 @@ final class ViewOrganizationDetailUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationDetailResult result = useCase.execute(new ViewOrganizationDetailQuery(MERCHANT_ID, MERCHANT_OPERATOR));
 
@@ -100,7 +101,7 @@ final class ViewOrganizationDetailUseCaseTest {
     repository.save(MERCHANT);
     repository.save(AGENT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationDetailResult result = useCase.execute(new ViewOrganizationDetailQuery(AGENT_ID, MERCHANT_OPERATOR));
 
@@ -115,7 +116,7 @@ final class ViewOrganizationDetailUseCaseTest {
     repository.save(MERCHANT);
     repository.save(OTHER_MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationDetailQuery(OTHER_MERCHANT_ID, MERCHANT_OPERATOR))
@@ -128,7 +129,7 @@ final class ViewOrganizationDetailUseCaseTest {
     repository.save(PLATFORM);
     repository.save(MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationDetailQuery(PLATFORM_ID, MERCHANT_OPERATOR))
@@ -140,7 +141,7 @@ final class ViewOrganizationDetailUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new NoPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationDetailQuery(MERCHANT_ID, MERCHANT_OPERATOR))
@@ -152,7 +153,7 @@ final class ViewOrganizationDetailUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT);
 
-    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationDetailUseCase useCase = new ViewOrganizationDetailUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationDetailQuery(OTHER_MERCHANT_ID, MERCHANT_OPERATOR))

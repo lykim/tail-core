@@ -1,5 +1,6 @@
 package com.platform.tail.core.membership.application.result;
 
+import com.platform.tail.core.membership.domain.Membership;
 import com.platform.tail.core.membership.domain.MembershipId;
 import com.platform.tail.core.membership.domain.MembershipRole;
 import com.platform.tail.core.membership.domain.MembershipStatus;
@@ -13,7 +14,8 @@ public record AssignMembershipResult(
     UserId userId,
     OrganizationId organizationId,
     MembershipRole role,
-    MembershipStatus status
+    MembershipStatus status,
+    Membership membership
 ) {
   public AssignMembershipResult {
     Objects.requireNonNull(membershipId, "membershipId");
@@ -21,5 +23,6 @@ public record AssignMembershipResult(
     Objects.requireNonNull(organizationId, "organizationId");
     Objects.requireNonNull(role, "role");
     Objects.requireNonNull(status, "status");
+    Objects.requireNonNull(membership, "membership");
   }
 }

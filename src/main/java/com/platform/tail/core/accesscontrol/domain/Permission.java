@@ -23,7 +23,8 @@ public enum Permission {
   PLAYER_CREATE("player.create"),
   PLAYER_UPDATE("player.update"),
   PLAYER_ACTIVATE("player.activate"),
-  PLAYER_DEACTIVATE("player.deactivate");
+  PLAYER_DEACTIVATE("player.deactivate"),
+  AUDIT_VIEW("audit.view");
 
   private static final Map<String, Permission> BY_VALUE;
 

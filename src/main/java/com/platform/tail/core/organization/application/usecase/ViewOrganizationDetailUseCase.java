@@ -9,6 +9,7 @@ import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationId;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 
@@ -22,8 +23,10 @@ public final class ViewOrganizationDetailUseCase
 
   public ViewOrganizationDetailUseCase(
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }

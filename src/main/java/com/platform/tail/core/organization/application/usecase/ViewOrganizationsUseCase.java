@@ -14,6 +14,7 @@ import com.platform.tail.core.shared.exception.AccessDeniedException;
 import com.platform.tail.core.shared.query.PageRequest;
 import com.platform.tail.core.shared.query.PageResult;
 import com.platform.tail.core.shared.query.SortDirection;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
@@ -32,8 +33,10 @@ public final class ViewOrganizationsUseCase
 
   public ViewOrganizationsUseCase(
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
@@ -43,12 +46,22 @@ public final class ViewOrganizationsUseCase
     if (!permissionChecker.hasAnyPermission(query.actor(), Permission.ORGANIZATION_VIEW)) {
       throw new AccessDeniedException("Requires permission " + Permission.ORGANIZATION_VIEW.value());
     }
+    
+    // AGENT-only membership cannot access this feature
+    boolean hasNonAgentMembership = query.actor().memberships().stream()
+        .filter(m -> permissionChecker.hasPermission(m, Permission.ORGANIZATION_VIEW))
+        .anyMatch(m -> m.organizationType() != OrganizationType.AGENT);
+    
+    if (!hasNonAgentMembership) {
+      throw new AccessDeniedException("Agent-only membership cannot view organization list");
+    }
   }
 
   @Override
   protected ViewOrganizationsResult doExecute(ViewOrganizationsQuery query) {
     Set<OrganizationId> visibleOrgIds = new HashSet<>();
     boolean hasPlatformAccess = false;
+    boolean hasMerchantAccess = false;
 
     for (ActorMembership membership : query.actor().memberships()) {
       if (!permissionChecker.hasPermission(membership, Permission.ORGANIZATION_VIEW)) {
@@ -58,6 +71,10 @@ public final class ViewOrganizationsUseCase
       if (membership.organizationType() == OrganizationType.PLATFORM) {
         hasPlatformAccess = true;
         break;
+      }
+      
+      if (membership.organizationType() == OrganizationType.MERCHANT) {
+        hasMerchantAccess = true;
       }
 
       List<Organization> scopedOrgs = organizationRepository.findByIdIncludingDescendants(
@@ -82,7 +99,22 @@ public final class ViewOrganizationsUseCase
 
     List<Organization> paged = applyPagination(filtered, query.pageRequest());
 
-    return new ViewOrganizationsResult(PageResult.of(paged, query.pageRequest(), totalItems));
+    List<OrganizationType> allowedTypes = determineAllowedTypes(hasPlatformAccess, hasMerchantAccess);
+
+    return new ViewOrganizationsResult(
+        PageResult.of(paged, query.pageRequest(), totalItems),
+        allowedTypes
+    );
+  }
+  
+  private List<OrganizationType> determineAllowedTypes(boolean hasPlatformAccess, boolean hasMerchantAccess) {
+    if (hasPlatformAccess) {
+      return List.of(OrganizationType.PLATFORM, OrganizationType.MERCHANT, OrganizationType.AGENT);
+    }
+    if (hasMerchantAccess) {
+      return List.of(OrganizationType.MERCHANT, OrganizationType.AGENT);
+    }
+    return List.of();
   }
 
   private Stream<Organization> applyFilter(Stream<Organization> stream, OrganizationFilter filter) {

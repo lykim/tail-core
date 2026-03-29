@@ -19,6 +19,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -82,7 +83,7 @@ final class ViewOrganizationHierarchyUseCaseTest {
     repository.save(AGENT_A1);
     repository.save(AGENT_A2);
 
-    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationHierarchyResult result = useCase.execute(new ViewOrganizationHierarchyQuery(null, PLATFORM_ADMIN));
 
@@ -100,7 +101,7 @@ final class ViewOrganizationHierarchyUseCaseTest {
     repository.save(AGENT_A1);
     repository.save(AGENT_A2);
 
-    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationHierarchyResult result = useCase.execute(
         new ViewOrganizationHierarchyQuery(MERCHANT_A_ID, PLATFORM_ADMIN)
@@ -120,7 +121,7 @@ final class ViewOrganizationHierarchyUseCaseTest {
     repository.save(MERCHANT_B);
     repository.save(AGENT_A1);
 
-    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationHierarchyResult result = useCase.execute(
         new ViewOrganizationHierarchyQuery(null, MERCHANT_A_OPERATOR)
@@ -139,7 +140,7 @@ final class ViewOrganizationHierarchyUseCaseTest {
     repository.save(MERCHANT_A);
     repository.save(MERCHANT_B);
 
-    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationHierarchyQuery(MERCHANT_B_ID, MERCHANT_A_OPERATOR))
@@ -151,7 +152,7 @@ final class ViewOrganizationHierarchyUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT_A);
 
-    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new NoPermissionsProvider()));
+    ViewOrganizationHierarchyUseCase useCase = new ViewOrganizationHierarchyUseCase(repository, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(new ViewOrganizationHierarchyQuery(null, MERCHANT_A_OPERATOR))

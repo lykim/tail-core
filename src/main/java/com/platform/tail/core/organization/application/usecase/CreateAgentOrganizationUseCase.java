@@ -14,10 +14,13 @@ import com.platform.tail.core.organization.domain.OrganizationType;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
 import com.platform.tail.core.shared.outport.UuidGenerator;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CreateAgentOrganizationUseCase
     extends AuthorizedUseCase<CreateAgentOrganizationCommand, CreateAgentOrganizationResult> {
@@ -29,8 +32,10 @@ public final class CreateAgentOrganizationUseCase
   public CreateAgentOrganizationUseCase(
       OrganizationRepository organizationRepository,
       UuidGenerator uuidGenerator,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.uuidGenerator = Objects.requireNonNull(uuidGenerator, "uuidGenerator");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
@@ -88,6 +93,18 @@ public final class CreateAgentOrganizationUseCase
 
     organizationRepository.save(agent);
 
-    return new CreateAgentOrganizationResult(agentId);
+    return new CreateAgentOrganizationResult(agentId, agent);
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      CreateAgentOrganizationCommand command,
+      CreateAgentOrganizationResult result
+  ) {
+    return Optional.of(AuditSnapshot.forCreate(
+        result.organizationId().value().toString(),
+        result.organization(),
+        toActorInfo(command.actor())
+    ));
   }
 }

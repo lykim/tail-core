@@ -16,4 +16,8 @@ public interface MembershipRepository {
   boolean existsByUserIdAndOrganizationId(UserId userId, OrganizationId organizationId);
 
   Membership save(Membership membership);
+
+  void deleteByUserId(UserId userId);
+
+  List<UserId> findUserIdsByOrganizationIds(List<OrganizationId> organizationIds);
 }

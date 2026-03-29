@@ -11,6 +11,7 @@ import com.platform.tail.core.player.application.result.ViewPlayersByOrganizatio
 import com.platform.tail.core.player.domain.Player;
 import com.platform.tail.core.player.outport.PlayerRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
@@ -27,8 +28,10 @@ public final class ViewPlayersByOrganizationUseCase
   public ViewPlayersByOrganizationUseCase(
       PlayerRepository playerRepository,
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.playerRepository = Objects.requireNonNull(playerRepository, "playerRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");

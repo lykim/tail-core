@@ -8,9 +8,12 @@ import com.platform.tail.core.organization.application.result.ChangeOrganization
 import com.platform.tail.core.organization.domain.Organization;
 import com.platform.tail.core.organization.domain.OrganizationStatus;
 import com.platform.tail.core.organization.outport.OrganizationRepository;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ChangeOrganizationStatusUseCase
     extends AuthorizedUseCase<ChangeOrganizationStatusCommand, ChangeOrganizationStatusResult> {
@@ -20,8 +23,10 @@ public final class ChangeOrganizationStatusUseCase
 
   public ChangeOrganizationStatusUseCase(
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
   }
@@ -41,12 +46,25 @@ public final class ChangeOrganizationStatusUseCase
         .orElseThrow(() -> new OrganizationNotFoundException(command.organizationId()));
 
     if (org.status() == command.targetStatus()) {
-      return new ChangeOrganizationStatusResult(org.id(), org.status());
+      return new ChangeOrganizationStatusResult(org.id(), org.status(), org, org);
     }
 
     Organization updated = org.withStatus(command.targetStatus());
     organizationRepository.save(updated);
 
-    return new ChangeOrganizationStatusResult(updated.id(), updated.status());
+    return new ChangeOrganizationStatusResult(updated.id(), updated.status(), org, updated);
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      ChangeOrganizationStatusCommand command,
+      ChangeOrganizationStatusResult result
+  ) {
+    return Optional.of(AuditSnapshot.forUpdate(
+        result.organizationId().value().toString(),
+        result.before(),
+        result.after(),
+        toActorInfo(command.actor())
+    ));
   }
 }

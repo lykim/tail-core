@@ -22,6 +22,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -79,7 +80,7 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     AssignMembershipResult result = useCase.execute(new AssignMembershipCommand(
@@ -94,7 +95,7 @@ final class AssignMembershipUseCaseTest {
   }
 
   @Test
-  void shouldAllowMerchantAdminToAssignToDescendantAgent() {
+  void shouldRejectMerchantAdminFromAssigningMembership() {
     InMemoryOrganizationRepository orgRepo = new InMemoryOrganizationRepository();
     orgRepo.save(PLATFORM);
     orgRepo.save(MERCHANT_A);
@@ -103,15 +104,14 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
-    AssignMembershipResult result = useCase.execute(new AssignMembershipCommand(
-        TARGET_USER_ID, AGENT_A1_ID, MembershipRole.OPERATOR, MembershipStatus.ACTIVE, MERCHANT_ADMIN
-    ));
-
-    assertNotNull(result);
-    assertEquals(AGENT_A1_ID, result.organizationId());
+    assertThrows(AccessDeniedException.class, () ->
+        useCase.execute(new AssignMembershipCommand(
+            TARGET_USER_ID, AGENT_A1_ID, MembershipRole.OPERATOR, MembershipStatus.ACTIVE, MERCHANT_ADMIN
+        ))
+    );
   }
 
   @Test
@@ -126,7 +126,7 @@ final class AssignMembershipUseCaseTest {
     ));
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(IllegalArgumentException.class, () ->
@@ -144,7 +144,7 @@ final class AssignMembershipUseCaseTest {
     InMemoryMembershipRepository membershipRepo = new InMemoryMembershipRepository();
 
     AssignMembershipUseCase useCase = new AssignMembershipUseCase(
-        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider())
+        membershipRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(AccessDeniedException.class, () ->
@@ -191,6 +191,16 @@ final class AssignMembershipUseCaseTest {
     public Membership save(Membership membership) {
       storage.put(membership.id().value(), membership);
       return membership;
+    }
+
+    @Override
+    public void deleteByUserId(UserId userId) {
+      storage.entrySet().removeIf(e -> e.getValue().userId().equals(userId));
+    }
+
+    @Override
+    public java.util.List<UserId> findUserIdsByOrganizationIds(java.util.List<OrganizationId> organizationIds) {
+      return java.util.List.of();
     }
   }
 

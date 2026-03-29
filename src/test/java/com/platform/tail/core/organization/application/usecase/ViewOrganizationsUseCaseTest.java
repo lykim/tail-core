@@ -18,6 +18,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -74,6 +75,12 @@ final class ViewOrganizationsUseCaseTest {
       List.of(new ActorMembership(MERCHANT_A_ID, OrganizationType.MERCHANT, MembershipRole.OPERATOR))
   );
 
+  private static final AuthenticatedUser AGENT_ONLY_USER = new AuthenticatedUser(
+      UserId.of(UUID.fromString("00000000-0000-0000-0000-000000000040")),
+      Username.of("agent.only"),
+      List.of(new ActorMembership(AGENT_A1_ID, OrganizationType.AGENT, MembershipRole.OPERATOR))
+  );
+
   @Test
   void shouldReturnAllOrganizationsForPlatformAdmin() {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
@@ -82,7 +89,7 @@ final class ViewOrganizationsUseCaseTest {
     repository.save(MERCHANT_B);
     repository.save(AGENT_A1);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(PLATFORM_ADMIN));
 
@@ -97,7 +104,7 @@ final class ViewOrganizationsUseCaseTest {
     repository.save(MERCHANT_B);
     repository.save(AGENT_A1);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()));
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
 
     ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(MERCHANT_A_OPERATOR));
 
@@ -111,11 +118,53 @@ final class ViewOrganizationsUseCaseTest {
     InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
     repository.save(MERCHANT_A);
 
-    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new NoPermissionsProvider()));
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository());
 
     assertThrows(AccessDeniedException.class, () ->
         useCase.execute(ViewOrganizationsQuery.of(NO_PERMISSION_USER))
     );
+  }
+
+  @Test
+  void shouldRejectAgentOnlyMembership() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(AGENT_A1);
+
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
+
+    assertThrows(AccessDeniedException.class, () ->
+        useCase.execute(ViewOrganizationsQuery.of(AGENT_ONLY_USER))
+    );
+  }
+
+  @Test
+  void shouldReturnAllowedTypesForPlatformAdmin() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(PLATFORM);
+
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
+
+    ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(PLATFORM_ADMIN));
+
+    assertEquals(3, result.allowedTypes().size());
+    assertTrue(result.allowedTypes().contains(OrganizationType.PLATFORM));
+    assertTrue(result.allowedTypes().contains(OrganizationType.MERCHANT));
+    assertTrue(result.allowedTypes().contains(OrganizationType.AGENT));
+  }
+
+  @Test
+  void shouldReturnAllowedTypesForMerchantOperator() {
+    InMemoryOrganizationRepository repository = new InMemoryOrganizationRepository();
+    repository.save(MERCHANT_A);
+    repository.save(AGENT_A1);
+
+    ViewOrganizationsUseCase useCase = new ViewOrganizationsUseCase(repository, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository());
+
+    ViewOrganizationsResult result = useCase.execute(ViewOrganizationsQuery.of(MERCHANT_A_OPERATOR));
+
+    assertEquals(2, result.allowedTypes().size());
+    assertTrue(result.allowedTypes().contains(OrganizationType.MERCHANT));
+    assertTrue(result.allowedTypes().contains(OrganizationType.AGENT));
   }
 
   private static final class AllPermissionsProvider implements RolePermissionProvider {

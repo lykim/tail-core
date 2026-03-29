@@ -11,10 +11,13 @@ import com.platform.tail.core.player.domain.Player;
 import com.platform.tail.core.player.domain.PlayerStatus;
 import com.platform.tail.core.player.outport.PlayerRepository;
 import com.platform.tail.core.shared.exception.AccessDeniedException;
+import com.platform.tail.core.audit.domain.AuditSnapshot;
+import com.platform.tail.core.audit.outport.AuditEventRepository;
 import com.platform.tail.core.shared.usecase.AuthorizedUseCase;
 import com.platform.tail.core.user.domain.ActorMembership;
 
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ChangePlayerStatusUseCase
     extends AuthorizedUseCase<ChangePlayerStatusCommand, ChangePlayerStatusResult> {
@@ -26,8 +29,10 @@ public final class ChangePlayerStatusUseCase
   public ChangePlayerStatusUseCase(
       PlayerRepository playerRepository,
       OrganizationRepository organizationRepository,
-      PermissionChecker permissionChecker
+      PermissionChecker permissionChecker,
+      AuditEventRepository auditEventRepository
   ) {
+    super(auditEventRepository);
     this.playerRepository = Objects.requireNonNull(playerRepository, "playerRepository");
     this.organizationRepository = Objects.requireNonNull(organizationRepository, "organizationRepository");
     this.permissionChecker = Objects.requireNonNull(permissionChecker, "permissionChecker");
@@ -84,7 +89,22 @@ public final class ChangePlayerStatusUseCase
     return new ChangePlayerStatusResult(
         updated.id(),
         updated.displayName().value(),
-        updated.status()
+        updated.status(),
+        existing,
+        updated
     );
+  }
+
+  @Override
+  protected Optional<AuditSnapshot> captureAuditSnapshot(
+      ChangePlayerStatusCommand command,
+      ChangePlayerStatusResult result
+  ) {
+    return Optional.of(AuditSnapshot.forUpdate(
+        result.playerId().value().toString(),
+        result.before(),
+        result.after(),
+        toActorInfo(command.actor())
+    ));
   }
 }

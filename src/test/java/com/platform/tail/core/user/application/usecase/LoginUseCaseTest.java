@@ -144,6 +144,16 @@ final class LoginUseCaseTest {
     public User save(User user) {
       return user;
     }
+
+    @Override
+    public java.util.List<User> searchByUsernamePrefix(String usernamePrefix, int limit) {
+      return java.util.List.of();
+    }
+
+    @Override
+    public java.util.List<User> searchByUsernameInOrganizations(String usernamePrefix, java.util.List<OrganizationId> organizationIds, int limit) {
+      return java.util.List.of();
+    }
   }
 
   private static final class EmptyUserRepository implements UserRepository {
@@ -160,6 +170,16 @@ final class LoginUseCaseTest {
     @Override
     public User save(User user) {
       return user;
+    }
+
+    @Override
+    public java.util.List<User> searchByUsernamePrefix(String usernamePrefix, int limit) {
+      return java.util.List.of();
+    }
+
+    @Override
+    public java.util.List<User> searchByUsernameInOrganizations(String usernamePrefix, java.util.List<OrganizationId> organizationIds, int limit) {
+      return java.util.List.of();
     }
   }
 
@@ -206,6 +226,14 @@ final class LoginUseCaseTest {
     @Override
     public Membership save(Membership membership) {
       return membership;
+    }
+
+    @Override
+    public void deleteByUserId(UserId userId) {}
+
+    @Override
+    public java.util.List<UserId> findUserIdsByOrganizationIds(java.util.List<OrganizationId> organizationIds) {
+      return java.util.List.of();
     }
   }
 

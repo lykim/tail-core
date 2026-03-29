@@ -22,6 +22,7 @@ import com.platform.tail.core.user.domain.ActorMembership;
 import com.platform.tail.core.user.domain.AuthenticatedUser;
 import com.platform.tail.core.user.domain.UserId;
 import com.platform.tail.core.user.domain.Username;
+import com.platform.tail.core.shared.test.NoOpAuditEventRepository;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;
@@ -77,7 +78,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     CreatePlayerResult result = useCase.execute(new CreatePlayerCommand(
@@ -99,7 +100,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     CreatePlayerResult result = useCase.execute(new CreatePlayerCommand(
@@ -118,7 +119,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider())
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new NoPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(AccessDeniedException.class, () ->
@@ -136,7 +137,7 @@ final class CreatePlayerUseCaseTest {
     InMemoryPlayerRepository playerRepo = new InMemoryPlayerRepository();
 
     CreatePlayerUseCase useCase = new CreatePlayerUseCase(
-        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider())
+        playerRepo, orgRepo, () -> GENERATED_ID, new PermissionChecker(new AllPermissionsProvider()), new NoOpAuditEventRepository()
     );
 
     assertThrows(IllegalArgumentException.class, () ->
